@@ -1,0 +1,2 @@
+LAPORAN TEMUAN AUDIT MANUAL
+Alasan Flag : Pemeriksaan acak (spot-check) dokumen manifest & segel kontainer oleh Auditor.
