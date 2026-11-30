@@ -1,19 +1,21 @@
-# Kontribusi anggota ChainWaste
+# Kontribusi Anggota ChainWaste
 
-| Anggota | Pekerjaan yang tercatat | Bukti |
-| --- | --- | --- |
-| Muhammad Wahyu Hidayat (2310101015) | Inisialisasi repositori dan proyek Hardhat. Menjalankan tes kontrak, deployment Besu, benchmark transaksi, uji quorum, serta verifikasi CLI normal dan anomali pada Windows. | [Commit awal](https://github.com/Keivysualize/chainwaste/commit/beebea9) dan [hasil pengujian](docs/testing-results.md). |
-| Jonathan Axel T (2310101012) | Implementasi, pengujian, atau dokumentasi yang dikerjakan sendiri masih perlu dicatat setelah ada bukti. | Tambahkan tautan commit/PR asli dan ringkasan pekerjaan yang diselesaikan sebelum pengumpulan. |
+Proyek UAS **Blockchain Technology** — **Pradita University**.
 
-## Riwayat implementasi
+| Anggota | NIM | Modul & Tanggung Jawab | Pekerjaan yang Tercatat | Bukti Commit / PR |
+| --- | --- | --- | --- | --- |
+| **Muhammad Wahyu Hidayat** | `2310101015` | **Smart Contract, Jaringan Besu QBFT, & Eksperimen Konsensus** (`feat/contracts`, `feat/besu-network`, `test/besu-experiments`) | Inisialisasi repositori dan proyek Hardhat; implementasi dan unit test `ChainWasteRegistry.sol` serta `ValidatorGovernance.sol`; konfigurasi genesis dan Docker Compose Besu QBFT (7 validator + 1 RPC node), skrip deployment & seed role; eksekusi benchmark 30 sampel transaksi (gas & latensi) dan uji *crash fault* quorum QBFT. | [Commit `beebea9`](https://github.com/Keivysualize/chainwaste/commit/beebea9), [Commit `6ecd68d`](https://github.com/Keivysualize/chainwaste/commit/6ecd68d), [PR #1 (`feat/besu-network`)](https://github.com/Keivysualize/chainwaste/pull/1), [PR #2 (`feat/contracts`)](https://github.com/Keivysualize/chainwaste/pull/2), [PR #3 (`test/besu-experiments`)](https://github.com/Keivysualize/chainwaste/pull/3), dan [Hasil Pengujian](docs/testing-results.md) |
+| **Jonathan Axel T** | `2310101012` | **Integrasi CLI TypeScript (`ethers.js`), Verifikasi Dokumen, Pengujian Skenario CLI, & Dokumentasi/Rundown Demo** (`feat/cli`, `docs/submission`, `feat/jonathan-cli-docs`) | Implementasi CLI berbasis TypeScript (`cli/chainwaste.ts`) dan `ethers.js` dengan dukungan konfigurasi Besu & mode simulasi Hardhat lokal (`demo-hardhat`); pembuatan berkas demo dokumen asli vs diubah (`cli/demo/`); verifikasi integritas dokumen `keccak256` dan rekonstruksi jejak audit (`tx.from` & waktu blok); validasi input dan penanganan pesan error kontrak; suite pengujian integrasi CLI (`test/ChainWasteCli.ts`); penulisan dokumentasi utama `README.md`, panduan `cli/README.md`, `CONTRIBUTIONS.md`, serta [`docs/video-rundown.md`](docs/video-rundown.md). | [PR #4 (`feat/cli`)](https://github.com/Keivysualize/chainwaste/pull/4), [PR #5 (`docs/submission`)](https://github.com/Keivysualize/chainwaste/pull/5), [Commit `41bcfab`](https://github.com/Keivysualize/chainwaste/commit/41bcfab), [`cli/chainwaste.ts`](cli/chainwaste.ts), [`test/ChainWasteCli.ts`](test/ChainWasteCli.ts), dan [`docs/video-rundown.md`](docs/video-rundown.md) |
 
-Perubahan di bawah disiapkan dengan bantuan ChatGPT/Codex. Tautan ini mencatat
-riwayat proyek dan verifikasi perubahan. Bukti kontribusi kode per mahasiswa
-ditautkan pada baris anggota yang bersangkutan setelah pekerjaannya tersedia.
+---
 
-| Modul | Branch | Riwayat |
-| --- | --- | --- |
-| Kontrak manifest, governance, dan pengujian | `feat/contracts` | [PR #2](https://github.com/Keivysualize/chainwaste/pull/2) |
-| Besu QBFT, deployment, dan seed | `feat/besu-network` | [PR #1](https://github.com/Keivysualize/chainwaste/pull/1) |
-| Benchmark dan uji quorum | `test/besu-experiments` | [PR #3](https://github.com/Keivysualize/chainwaste/pull/3) |
-| CLI transaksi, audit, dan verifikasi | `feat/cli` | [PR #4](https://github.com/Keivysualize/chainwaste/pull/4) |
+## Rincian Modul & Riwayat Branch/PR
+
+| Modul | Branch | Penanggung Jawab Utama | Riwayat & Berkas Utama |
+| --- | --- | --- | --- |
+| Kontrak manifest, governance, dan unit test | `feat/contracts` | Muhammad Wahyu Hidayat (`2310101015`) | [PR #2](https://github.com/Keivysualize/chainwaste/pull/2) — `contracts/ChainWasteRegistry.sol`, `contracts/ValidatorGovernance.sol`, `test/ChainWasteRegistry.ts`, `test/ValidatorGovernance.ts` |
+| Jaringan Besu QBFT, deployment, dan seed akun | `feat/besu-network` | Muhammad Wahyu Hidayat (`2310101015`) | [PR #1](https://github.com/Keivysualize/chainwaste/pull/1) — `network/init.mjs`, `network/start.mjs`, `network/deploy.mjs`, `network/settings.mjs`, `network/README.md` |
+| Benchmark gas/latensi dan eksperimen quorum QBFT | `test/besu-experiments` | Muhammad Wahyu Hidayat (`2310101015`) | [PR #3](https://github.com/Keivysualize/chainwaste/pull/3) — `scripts/experiments/benchmark.mjs`, `scripts/experiments/quorum.mjs`, `docs/testing-results.md` |
+| CLI TypeScript, verifikasi dokumen, audit trail, dan tes skenario CLI | `feat/cli` & `feat/jonathan-cli-docs` | Jonathan Axel T (`2310101012`) | [PR #4](https://github.com/Keivysualize/chainwaste/pull/4) — `cli/chainwaste.ts`, `cli/chainwaste.mjs`, `cli/demo/*`, `test/ChainWasteCli.ts`, `cli/README.md` |
+| Dokumentasi arsitektur AF3, panduan instalasi, kontribusi, dan rundown demo video | `docs/submission` & `feat/jonathan-cli-docs` | Jonathan Axel T (`2310101012`) | [PR #5](https://github.com/Keivysualize/chainwaste/pull/5) — `README.md`, `CONTRIBUTIONS.md`, `docs/video-rundown.md` |
+| Dashboard web lokal (antarmuka tambahan demo) | `feat/web-dashboard` & `feat/web-demo` | Tim ChainWaste | [PR #6](https://github.com/Keivysualize/chainwaste/pull/6), [PR #7](https://github.com/Keivysualize/chainwaste/pull/7) — `web/server.mjs`, `web/public/*`, `web/README.md` |
