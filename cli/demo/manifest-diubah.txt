@@ -1,0 +1,11 @@
+MANIFEST LIMBAH B3 - CHAINWASTE CONSORTIUM
+==========================================
+ID Dokumen     : DOC-B3-2026-001
+Kode Limbah    : B3-DEMO (A102d - Aki/Baterai Bekas & Limbah Elektronik)
+Pabrik Asal    : PT Industri Hijau Nusantara (Generator)
+Pengangkut     : PT Logistik Limbah Aman (Transporter)
+Pengolah Akhir : PT Pengolah B3 Terpadu (Processor)
+Berat Deklarasi: 1000 kg
+Toleransi Berat: 5% (500 bps)
+Status Segel   : UTUH / TERVERIFIKASI
+Catatan        : Dokumen ini telah dimanipulasi off-chain (berat diubah menjadi 1000 kg).
