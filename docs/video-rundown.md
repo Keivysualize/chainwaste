@@ -13,7 +13,7 @@ Dokumen ini menyusun rundown video presentasi berdurasi **7–10 menit** beserta
 | `03:00 - 05:00` | 2,0 menit | **Jonathan** | **Live Demo 1: Akun Aktif & Alur Normal (`Created -> Treated`)** | Menjalankan `accounts` untuk menunjukkan `rpcUrl`, `chainId`, alamat kontrak, dan role aktif. Membuat manifest baru (`10.000 kg`), pencatatan berat pengambilan (`10.000 kg`) + segel, konfirmasi pengangkut (`InTransit`), pencatatan berat tiba (`9.800 kg`, selisih 2% <= 5%), konfirmasi penerimaan (`Received`), hingga penyelesaian pengolahan (`Treated`) beserta receipt, `txHash`, dan `audit` trail. |
 | `05:00 - 06:15` | 1,25 menit | **Jonathan** | **Live Demo 2: Penolakan Akses & Verifikasi Dokumen (Asli vs Diubah)** | Mendemokan satu transaksi ditolak karena role tidak sesuai (`--as transporter create ...` -> `AccessControlUnauthorizedAccount`). Mendemokan verifikasi hash Keccak-256 dengan `verify` pada `cli/demo/manifest-asli.txt` (`matches: true`) dan `cli/demo/manifest-diubah.txt` (`matches: false`). |
 | `06:15 - 07:45` | 1,5 menit | **Jonathan** | **Live Demo 3: Skenario Anomali Berat (`10.000 kg vs 1.000 kg`) sampai Flag Ditutup** | Membuat manifest anomali (`10.000 kg`), mencatat berat tiba `1.000 kg` (selisih 90% > toleransi 5%). Saat pengolah menjalankan `receive`, event `AnomalyDetected` muncul dan `flagged = true`. Menunjukkan pengolah ditolak saat mencoba `treat` (`FlagStillOpen`), lalu auditor menjalankan `resolve` dengan berita acara resolusi hingga pengolah berhasil menyelesaikan `treat`. |
-| `07:45 - 09:15` | 1,5 menit | **Wahyu & Jonathan** | **Bukti Uji Konsensus (Validator Berhenti & Pulih), Benchmark, & Keterbatasan** | Wahyu menampilkan hasil benchmark (30 sampel transaksi, `gasUsed` vs biaya 0 wei, rata-rata latensi ~4,2 detik) dan bukti eksperimen crash fault QBFT (1 & 2 validator mati blok tetap jalan; 3 validator mati blok berhenti di blok 222 karena hanya 4/7 aktif; pulih ke blok 223 saat dinyalakan kembali). Keduanya menutup dengan penjelasan keterbatasan prototipe (oracle timbangan disimulasikan, tata kelola validator on-chain terpisah dari header blok Besu). |
+| `07:45 - 09:15` | 1,5 menit | **Wahyu & Jonathan** | **Bukti Uji Konsensus (Validator Berhenti & Pulih), Benchmark, & Keterbatasan** | Wahyu menampilkan hasil benchmark (30 sampel transaksi, `gasUsed` vs biaya 0 wei, rata-rata latensi ~4,2 detik) dan bukti eksperimen crash fault QBFT (1 & 2 validator mati blok tetap jalan; 3 validator mati blok berhenti di blok 222 karena hanya 4/7 aktif; blok 223 teramati sekitar 71 detik setelah observasi pemulihan dimulai). Keduanya menutup dengan penjelasan keterbatasan prototipe (oracle timbangan disimulasikan, tata kelola validator on-chain terpisah dari header blok Besu). |
 
 ---
 
@@ -37,7 +37,7 @@ $deployment = Get-Content network/generated/deployment.json -Raw | ConvertFrom-J
 Get-ChildItem cli/demo/
 ```
 
-> **Catatan Alternatif:** Jika mendemokan Checkpoint 1 (Hardhat lokal) sebelum beralih ke Besu, jalankan:
+> **Catatan Alternatif (Tanpa Docker):** Jika mendemokan Checkpoint 1 (Hardhat lokal) sebelum beralih ke Besu, jalankan satu perintah `demo-hardhat` berikut (karena mode Hardhat membuat chain in-memory baru setiap proses dijalankan):
 > ```powershell
 > node cli/chainwaste.ts demo-hardhat
 > ```
@@ -141,5 +141,5 @@ Untuk menunjukkan bukti uji konsensus QBFT pada video:
    ```powershell
    node scripts/experiments/quorum.mjs
    ```
-2. Tunjukkan bahwa saat 1 dan 2 validator dihentikan (tersisa 6 dan 5 validator aktif), blok tetap bertambah karena memenuhi ambang quorum $\lceil \frac{2 \times 7}{3} \rceil + 1 = 5$.
-3. Tunjukkan bahwa saat validator ketiga dihentikan (hanya 4 validator aktif), produksi blok berhenti total selama jendela observasi 25 detik, dan segera pulih menghasilkan blok baru begitu validator dinyalakan kembali.
+2. Tunjukkan bahwa saat 1 dan 2 validator dihentikan (tersisa 6 dan 5 validator aktif), blok tetap bertambah karena memenuhi ambang quorum blok QBFT $\lceil \frac{2 \times 7}{3} \rceil = 5$ (atau $\lfloor \frac{2 \times 7}{3} \rfloor + 1 = 5$).
+3. Tunjukkan bahwa saat validator ketiga dihentikan (hanya 4 validator aktif), produksi blok berhenti total pada blok 222 selama jendela observasi 25 detik. Setelah ketiga validator dinyalakan kembali, blok baru (blok 223) teramati sekitar 71 detik setelah observasi pemulihan dimulai.

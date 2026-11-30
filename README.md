@@ -80,7 +80,7 @@ Dalam arsitektur ChainWaste, terdapat pemisahan tegas antara **hak akses transak
 ### Konsensus QBFT & Quorum 5 dari 7
 QBFT (*Quorum Byzantine Fault Tolerance*) memberikan finalitas blok langsung (*instant finality*) dan toleran terhadap hingga $f = \lfloor \frac{N - 1}{3} \rfloor$ node gagal/Byzantine. Dengan $N = 7$ validator:
 - **Toleransi Kegagalan Maksimum ($f$):** $\lfloor \frac{7 - 1}{3} \rfloor = 2$ validator.
-- **Quorum Minimum ($2f + 1$):** $\lfloor \frac{2 \times 7}{3} \rfloor + 1 = 5$ tanda tangan validator.
+- **Quorum Minimum:** $\lceil \frac{2 \times 7}{3} \rceil = 5$ (setara dengan $\lfloor \frac{2 \times 7}{3} \rfloor + 1 = 5$) tanda tangan validator.
 - Jaringan tetap memproduksi blok saat 1 atau 2 validator mati, dan berhenti memproduksi blok baru saat 3 validator mati (tersisa 4 validator aktif < 5).
 
 ---
@@ -123,7 +123,7 @@ Detail manajemen container dan troubleshooting jaringan tersedia di [`network/RE
 ## 5. Cara Memakai CLI & Dashboard Web
 
 ### A. Menjalankan CLI di Hardhat Lokal (Checkpoint 1 — Tanpa Docker)
-Untuk menjalankan seluruh skenario demo (alur normal, verifikasi dokumen asli vs diubah, anomali berat sampai resolusi auditor, dan penolakan akses) langsung pada jaringan simulasi Hardhat lokal:
+Mode Hardhat in-process membuat chain simulasi baru di memori untuk setiap proses, sehingga fallback tanpa Docker dijalankan melalui satu perintah `demo-hardhat` yang mengeksekusi seluruh skenario (alur normal, verifikasi dokumen asli vs diubah, anomali berat sampai resolusi auditor, dan penolakan akses) sekaligus. Untuk menjalankan perintah CLI satu per satu secara terpisah (`create`, `show`, `verify`, dll.), gunakan jaringan Besu pada bagian B.
 
 ```powershell
 node cli/chainwaste.ts demo-hardhat
@@ -217,7 +217,7 @@ node scripts/experiments/quorum.mjs
    - 1 validator dihentikan (6 aktif): blok bertambah (`219 -> 220`).
    - 2 validator dihentikan (5 aktif, tepat di ambang quorum): blok bertambah (`221 -> 222`).
    - 3 validator dihentikan (4 aktif, di bawah quorum 5/7): nomor blok **tetap di 222** selama 25 detik jendela observasi.
-   - Ketiga validator dinyalakan kembali: konsensus pulih dan blok baru tercatat (`222 -> 223`).
+   - Ketiga validator dinyalakan kembali: blok baru (**blok 223**) teramati sekitar **71 detik** setelah observasi pemulihan dimulai.
 
 Rincian lengkap tersedia di [`docs/testing-results.md`](docs/testing-results.md) dan pembagian kontribusi anggota tercatat di [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md).
 
@@ -234,4 +234,4 @@ Rincian lengkap tersedia di [`docs/testing-results.md`](docs/testing-results.md)
 
 ## 8. Lisensi Proyek
 
-Proyek ini dilisensikan di bawah **MIT License** (selaras dengan header `SPDX-License-Identifier: MIT` pada seluruh smart contract `ChainWasteRegistry.sol` dan `ValidatorGovernance.sol`) untuk keperluan akademik dan pengembangan prototipe UAS Blockchain Technology di Pradita University.
+File smart contract Solidity (`contracts/ChainWasteRegistry.sol` dan `contracts/ValidatorGovernance.sol`) mencantumkan header `SPDX-License-Identifier: MIT`. Untuk repositori proyek secara keseluruhan, belum ada berkas `LICENSE` terpisah di root karena proyek ini disusun sebagai prototipe akademik penilaian sumatif (UAS) Blockchain Technology di Pradita University.

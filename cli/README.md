@@ -44,14 +44,14 @@ node cli/chainwaste.ts --help
 
 ### Opsi Tambahan
 
-- `--network <besu|hardhat>`: Memilih jaringan target (`besu` secara default, atau `hardhat` untuk simulasi lokal).
+- `--network <besu|hardhat>`: Memilih jaringan target (`besu` secara default, atau `hardhat` untuk simulasi in-memory). **Catatan:** Mode `hardhat` membuat instance jaringan in-process baru setiap kali proses Node dijalankan dan tidak menyimpan state antar-perintah terpisah. Gunakan satu perintah `node cli/chainwaste.ts demo-hardhat` untuk fallback demonstrasi lengkap tanpa Docker, dan gunakan jaringan Besu untuk perintah CLI yang dijalankan satu per satu secara terpisah.
 - `--as <role>`: Mengoverride akun penandatangan transaksi (berguna untuk mendemokan penolakan akses ketika role tidak sesuai atau pengangkut/pengolah tidak ditugaskan pada manifest tersebut).
 
 ---
 
 ## 1. Menjalankan Alur Dasar di Hardhat Lokal (Tanpa Docker)
 
-Untuk menguji dan mendemokan seluruh alur CLI di Hardhat lokal dalam satu perintah:
+Karena jaringan simulasi in-process Hardhat bersifat sementara (*ephemeral* per proses), fallback tanpa Docker dijalankan melalui satu perintah terpadu `demo-hardhat` (untuk menjalankan langkah CLI satu per satu secara terpisah seperti `create`, `show`, atau `verify`, gunakan jaringan Besu pada Bagian 2):
 
 ```powershell
 node cli/chainwaste.ts demo-hardhat

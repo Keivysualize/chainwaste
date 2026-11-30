@@ -9,7 +9,7 @@ import {
   parseWasteCode,
   positive,
   weight,
-} from "../cli/chainwaste.ts";
+} from "../cli/chainwaste.js";
 
 const demoDir = fileURLToPath(new URL("../cli/demo/", import.meta.url));
 const docOriginal = `${demoDir}manifest-asli.txt`;

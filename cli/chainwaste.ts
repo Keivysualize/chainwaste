@@ -8,8 +8,12 @@ import {
   keccak256,
   type ContractTransactionReceipt,
 } from "ethers";
-import { actorRoles } from "../network/settings.mjs";
+// @ts-expect-error Untyped ESM settings module
+import { actorRoles as rawActorRoles } from "../network/settings.mjs";
+// @ts-expect-error Untyped ESM Besu helper module
 import { openBesu, openRegistry } from "../scripts/experiments/besu.mjs";
+
+const actorRoles = rawActorRoles as Record<string, string>;
 
 export type ActorRole = "regulator" | "generator" | "transporter" | "processor" | "auditor" | "oracle";
 
@@ -313,9 +317,11 @@ export async function executeCliCommand(
         : await contractWithSigner(...params);
     log(`Submitted: ${tx.hash}`);
     const receipt: ContractTransactionReceipt = await tx.wait(1, 60_000);
-    const events = receipt.logs.flatMap((entry) => {
+    const events: Array<Record<string, unknown> & { event: string }> = receipt.logs.flatMap((entry) => {
       const parsed = registry.interface.parseLog(entry);
-      return parsed ? [{ event: parsed.name, ...parsed.args.toObject() }] : [];
+      if (!parsed) return [];
+      const argsObj = parsed.args.toObject() as Record<string, unknown>;
+      return [{ event: parsed.name, ...argsObj }];
     });
     const manifestEvent = events.find((e) => e.id !== undefined);
     const result: Record<string, unknown> = {
