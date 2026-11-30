@@ -25,6 +25,8 @@ let busy = false;
 let selection = 0;
 let refreshing = false;
 let guide;
+let auditRows = [];
+let receiptManifestId;
 const sampleDocument = "ChainWaste - dokumen demonstrasi manifest B3";
 
 async function api(path, data) {
@@ -32,7 +34,7 @@ async function api(path, data) {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
   });
   const payload = await response.json();
-  if (!response.ok) throw new Error(payload.error);
+  if (!response.ok) throw Object.assign(new Error(payload.error), { code: payload.code });
   return payload;
 }
 
@@ -56,6 +58,8 @@ function renderNetwork(state) {
   $("chain").textContent = state?.height != null ? state.chainId : "—";
   $("count").textContent = state?.count != null ? format(state.count) : "—";
   $("open-network").disabled = !state?.validators;
+  $("open-recent").disabled = state?.count == null || state.count === "0";
+  document.querySelector(".network-diagram").classList.toggle("unavailable", !state?.validators);
   $("network-detail").textContent = "Alamat berikut adalah anggota set validator di blockchain. Status proses tiap node dapat dilihat di Docker.";
   $("validator-list").replaceChildren(...(state?.validators ?? []).map((address) => element("li", address)));
   $("submit-action").disabled = busy || health !== "online";
@@ -87,12 +91,18 @@ function element(tag, content, className) {
   return node;
 }
 
+function wasteLabel(code) {
+  const bytes = code.slice(2).match(/.{2}/g).map((hex) => parseInt(hex, 16));
+  return new TextDecoder().decode(Uint8Array.from(bytes)).replace(/\0+$/, "");
+}
+
 function renderManifest(item) {
   $("manifest-empty").hidden = true;
   $("manifest").hidden = false;
   $("manifest-id").textContent = `Manifest #${item.id}`;
-  const bytes = item.wasteCode.slice(2).match(/.{2}/g).map((hex) => parseInt(hex, 16));
-  $("waste").textContent = new TextDecoder().decode(Uint8Array.from(bytes)).replace(/\0+$/, "");
+  $("waste").textContent = wasteLabel(item.wasteCode);
+  $("policy").hidden = !item.flagged || item.status !== "Received";
+  $("policy-result").hidden = true;
   $("status").textContent = stages[item.status] ?? item.status;
   $("status").classList.toggle("bad", item.flagged);
   const names = Object.keys(stages);
@@ -116,23 +126,40 @@ function renderManifest(item) {
   }
   $("tolerance").textContent = `Toleransi ${percent.format(Number(item.toleranceBps) / 100)}%`;
   $("received-bar").classList.toggle("alert", compared && delta > Number(item.toleranceBps) / 100);
-  $("anomaly").hidden = !item.flagged && !(compared && delta > Number(item.toleranceBps) / 100);
+  $("anomaly").hidden = !item.flagged && !compared;
   $("anomaly").textContent = item.flagged
-    ? `Flag terbuka. ${compared ? `Selisih ${percent.format(delta)}% · toleransi ${percent.format(Number(item.toleranceBps) / 100)}%. ` : ""}Penyelesaian memerlukan auditor.`
-    : `Selisih ${percent.format(delta)}% · flag telah diselesaikan.`;
+    ? `Pengolahan tertahan.${compared ? ` Selisih ${percent.format(delta)}%.` : ""} Auditor perlu menutup flag.`
+    : `Selisih ${percent.format(delta)}% · ${delta > Number(item.toleranceBps) / 100 ? "flag telah diselesaikan" : "dalam toleransi"}.`;
   $("anomaly").classList.toggle("bad", item.flagged);
+}
+
+const flagEvents = new Set(["AnomalyDetected", "FlagResolved", "ManuallyFlagged"]);
+const milestoneEvents = new Set(["ManifestCreated", "StatusChanged", "TreatmentRecorded"]);
+
+function renderAudit() {
+  const filter = $("audit-filter").value;
+  const filtered = auditRows.filter(({ name }) =>
+    filter === "all" || (filter === "flags" ? flagEvents : milestoneEvents).has(name));
+  $("audit-count").textContent = auditRows.length ? `${filtered.length}/${auditRows.length}` : "";
+  $("audit").replaceChildren(...(filtered.length ? filtered.map((row) => {
+    const li = element("li");
+    if (flagEvents.has(row.name)) li.dataset.kind = "flags";
+    const actor = Object.entries(network?.actors ?? {}).find(([, address]) =>
+      address.toLowerCase() === row.actor.toLowerCase());
+    const date = new Date(row.at).toLocaleString("id-ID");
+    li.append(element("strong", events[row.name] ?? row.name),
+      element("small", `Blok ${format(row.block)} · ${date}`),
+      element("code", actor ? `${roles[actor[0]]} · ${row.actor}` : row.actor),
+      element("code", row.hash));
+    return li;
+  }) : [element("li", current ? "Tidak ada event untuk filter ini." : "Buka manifest untuk melihat event.", "empty")]));
 }
 
 async function refreshAudit(id) {
   const rows = await api(`/api/manifests/${id}/audit`);
   if (current?.id !== id) return;
-  $("audit").replaceChildren(...rows.map((row) => {
-    const li = element("li");
-    li.append(element("strong", events[row.name] ?? row.name),
-      element("small", `Blok ${format(row.block)} · ${new Date(row.at).toLocaleString("id-ID")}`),
-      element("code", `Aktor ${row.actor}`), element("code", row.hash));
-    return li;
-  }));
+  auditRows = rows;
+  renderAudit();
 }
 
 async function selectManifest(id, preserveIndependentForm = false) {
@@ -140,7 +167,9 @@ async function selectManifest(id, preserveIndependentForm = false) {
   try {
     const item = await api(`/api/manifests/${encodeURIComponent(id)}`);
     if (request !== selection) return;
+    if (item.id !== current?.id) $("audit-filter").value = "all";
     current = item;
+    if (receiptManifestId !== item.id) $("receipt").hidden = true;
     $("lookup-id").value = item.id;
     $("verification").hidden = true;
     $("verify-submit").disabled = false;
@@ -148,10 +177,17 @@ async function selectManifest(id, preserveIndependentForm = false) {
     renderManifest(item);
     if (!preserveIndependentForm || !["generator", "regulator"].includes($("role").value)) renderRole();
     renderGuide();
+    auditRows = [];
+    $("audit-count").textContent = "";
     $("audit").replaceChildren(element("li", "Memuat event…", "empty"));
     await refreshAudit(item.id);
   } catch (error) {
-    if (request === selection) feedback(error.message, true);
+    if (request === selection) {
+      feedback(error.message, true);
+      if (current?.id === id && auditRows.length === 0) {
+        $("audit").replaceChildren(element("li", "Jejak audit gagal dimuat.", "empty"));
+      }
+    }
   }
 }
 
@@ -264,6 +300,15 @@ function renderGuide() {
   $("guide-scenario").textContent = guide.mode === "anomaly" ? "Demo anomali berat" : "Demo alur normal";
   $("guide-title").textContent = title;
   $("guide-detail").textContent = detail;
+  const total = guide.mode === "anomaly" ? 7 : 6;
+  const sameManifest = current?.id === guide.id;
+  const completed = !guide.id ? 0 : sameManifest
+    ? 1 + Number(current.pickupWeightKg !== "0") + Number(current.status !== "Created")
+      + Number(current.receivedWeightKg !== "0") + Number(["Received", "Treated"].includes(current.status))
+      + Number(total === 7 && ["Received", "Treated"].includes(current.status) && !current.flagged)
+      + Number(current.status === "Treated")
+    : null;
+  $("guide-progress").textContent = completed === null ? "" : `${completed} / ${total} transaksi`;
   $("guide-next").textContent = target === "verify" ? "Ke verifikasi"
     : target === "manifest" ? "Buka manifest" : `Ke akun ${roles[target]}`;
 }
@@ -284,6 +329,66 @@ function startDemo(mode) {
 
 $("open-demo").addEventListener("click", () => $("demo-dialog").showModal());
 $("open-network").addEventListener("click", () => $("network-dialog").showModal());
+$("open-recent").addEventListener("click", async () => {
+  const list = $("recent-list");
+  list.replaceChildren(element("p", "Memuat manifest…"));
+  $("recent-dialog").showModal();
+  try {
+    const rows = await api("/api/manifests/recent");
+    list.replaceChildren(...rows.map((item) => {
+      const button = element("button", undefined, "scenario");
+      button.type = "button";
+      button.append(element("strong", `Manifest #${item.id} · ${wasteLabel(item.wasteCode)}`),
+        element("span", `${stages[item.status]} ${item.flagged ? "· Flag terbuka" : ""}`));
+      button.addEventListener("click", () => {
+        $("recent-dialog").close();
+        feedback("");
+        selectManifest(item.id);
+      });
+      return button;
+    }));
+  } catch (error) {
+    list.replaceChildren(element("p", error.message));
+  }
+});
+$("audit-filter").addEventListener("change", renderAudit);
+$("check-treatment").addEventListener("click", async () => {
+  const id = current?.id;
+  if (!id) return;
+  const button = $("check-treatment");
+  const result = $("policy-result");
+  button.disabled = true;
+  result.hidden = false;
+  result.textContent = "Memeriksa aturan kontrak…";
+  try {
+    await api("/api/check-treatment", { id });
+    if (current?.id === id && !$("policy").hidden) {
+      result.textContent = "Kontrak kini mengizinkan pengolahan. Muat ulang manifest untuk melihat status terkini.";
+    }
+  } catch (error) {
+    if (current?.id === id && !$("policy").hidden) {
+      result.textContent = error.code === "FlagStillOpen"
+        ? "Ditolak oleh smart contract · FlagStillOpen. Simulasi tanpa transaksi."
+        : error.message;
+    }
+  } finally {
+    button.disabled = false;
+  }
+});
+$("copy-receipt").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("receipt-hash").textContent);
+    $("copy-receipt").textContent = "Hash disalin";
+  } catch {
+    feedback("Pilih dan salin hash dari receipt.", true);
+  }
+});
+document.querySelector("nav").addEventListener("click", (event) => {
+  const link = event.target.closest("a");
+  if (!link) return;
+  document.querySelector("nav [aria-current]")?.removeAttribute("aria-current");
+  link.setAttribute("aria-current", "location");
+});
 $("demo-normal").addEventListener("click", () => startDemo("normal"));
 $("demo-anomaly").addEventListener("click", () => startDemo("anomaly"));
 $("end-demo").addEventListener("click", () => { guide = undefined; renderGuide(); renderRole(); });
@@ -326,9 +431,10 @@ $("action-form").addEventListener("submit", async (event) => {
   const action = $("action").value;
   const role = $("role").value;
   const data = new FormData(event.target);
+  const manifestId = current?.id;
   busy = true;
   $("submit-action").disabled = true;
-  $("role").disabled = true;
+  for (const control of ["role", "open-demo", "guide-next", "end-demo"]) $(control).disabled = true;
   $("receipt").hidden = true;
   feedback("Mengirim transaksi dan menunggu konfirmasi blok…");
   try {
@@ -336,21 +442,27 @@ $("action-form").addEventListener("submit", async (event) => {
     if (data.has("file")) payload.file = await base64(data.get("file"));
     const original = activeGuide && !activeGuide.id && action === "create"
       && await data.get("file").text() === sampleDocument;
-    const receipt = await api(`/api/actions/${action}`, { ...payload, role, id: current?.id });
-    $("receipt").textContent = `Blok ${format(receipt.block)} · ${format(receipt.gasUsed)} gas\n${receipt.hash}`;
+    const receipt = await api(`/api/actions/${action}`, { ...payload, role, id: manifestId });
+    receiptManifestId = receipt.id;
+    $("receipt-summary").textContent = `${receipt.id ? `Manifest #${receipt.id} · ` : ""}Blok ${format(receipt.block)} · ${format(receipt.gasUsed)} gas`;
+    $("receipt-hash").textContent = receipt.hash;
+    $("copy-receipt").textContent = "Salin hash";
     $("receipt").hidden = false;
     feedback(receipt.events.map(({ name }) => events[name] ?? name).join(" · ") || "Transaksi tercatat.");
     if (activeGuide && activeGuide === guide && !activeGuide.id && action === "create") {
       activeGuide.id = receipt.id;
       activeGuide.sample = original;
     }
-    if (receipt.id) await selectManifest(receipt.id);
+    if (receipt.id) {
+      $("audit-filter").value = "all";
+      await selectManifest(receipt.id);
+    }
     await refreshNetwork();
   } catch (error) {
     feedback(error.message, true);
   } finally {
     busy = false;
-    $("role").disabled = false;
+    for (const control of ["role", "open-demo", "guide-next", "end-demo"]) $(control).disabled = false;
     $("submit-action").disabled = network?.health !== "online" || $("connection").classList.contains("bad");
   }
 });
