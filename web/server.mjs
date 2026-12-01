@@ -212,6 +212,17 @@ const server = createServer(async (req, res) => {
         actors,
       });
     }
+    if (req.method === "GET" && path === "/api/manifests/recent") {
+      const count = await registry.manifestCount();
+      const ids = Array.from({ length: count < 8n ? Number(count) : 8 }, (_, index) => count - BigInt(index));
+      return json(res, 200, await Promise.all(ids.map(async (id) => manifestView(id, await registry.getManifest(id)))));
+    }
+    if (req.method === "POST" && path === "/api/check-treatment") {
+      const input = await body(req);
+      const id = positive(input.id, "ID manifest");
+      await registry.connect(sign("processor")).markTreated.staticCall(id, keccak256("0x01"));
+      return json(res, 200, { allowed: true });
+    }
     const match = /^\/api\/manifests\/([1-9][0-9]{0,77})(\/audit)?$/.exec(path);
     if (req.method === "GET" && match) {
       const id = positive(match[1], "ID manifest");
