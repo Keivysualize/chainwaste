@@ -1,117 +1,200 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102822">
-  <title>ChainWaste · Ruang Kendali Manifest B3</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.js"></script>
-</head>
-<body>
-  <aside class="rail">
-    <a class="brand" href="#overview"><span class="mark" aria-hidden="true">CW</span><strong>ChainWaste</strong></a>
-    <nav aria-label="Navigasi dashboard">
-      <a href="#overview" aria-current="location">Ringkasan</a>
-      <a href="#manifest-section">Manifest</a>
-      <a href="#audit-section">Jejak audit</a>
-      <a href="#verify-section">Verifikasi</a>
-    </nav>
-    <div class="rail-network"><span class="rail-dot" aria-hidden="true"></span><div><strong>Besu QBFT</strong><small>Jaringan privat lokal</small></div></div>
-  </aside>
-  <main class="shell" id="overview">
-    <header class="topbar">
-      <span class="connection" id="connection" role="status">Menghubungkan ke Besu…</span>
-      <button class="button button-demo" id="open-demo" type="button"><span aria-hidden="true">▶︎</span> Mode demo</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102822" />
+    <title>ChainWaste · Pelacakan manifest B3</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="mast">
+        <a class="brand" href="#manifest-section"
+          ><svg viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#14674e" d="M2 20 13 3h19l-7 10h-7l-5 7 6 8-6 9z" />
+            <path fill="#dc692e" d="m38 20-11 17H16l11-17-4-5h4l5-5z" /></svg
+          >ChainWaste</a
+        >
+        <nav aria-label="Menu utama">
+          <a href="#manifest-section"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7 12 3l8 4v10l-8 4-8-4zM4 7l8 4 8-4m-8 4v10M8 5l8 4" /></svg
+            >Manifest</a
+          >
+          <a href="#audit-section"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 11a9 9 0 1 1 1 5M3 5v6h6m3-4v6l4 2" /></svg
+            >Jejak audit</a
+          >
+          <a href="#verify-section"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5l8-3 8 3v6q0 7-8 11-8-4-8-11zM8 11l3 3 5-6" /></svg
+            >Verifikasi</a
+          >
+          <a href="#network"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 3h4v4h-4zM3 17h4v4H3zm14 0h4v4h-4zM5 17v-5h14v5m-7-5V7" /></svg
+            >Jaringan</a
+          >
+        </nav>
+        <button id="wallet-open">Hubungkan MetaMask</button>
+      </div>
     </header>
-    <section class="hero" aria-labelledby="title">
-      <div class="hero-copy">
-        <h1 id="title">Ruang kendali<br>manifest B3<span>.</span></h1>
-        <p>Telusuri perjalanan limbah dari pabrik sampai pengolah. Cek selisih berat dan buktikan integritas dokumen.</p>
-        <div class="metrics" aria-label="Status jaringan">
-          <div><span>Blok terbaru</span><strong id="height">—</strong></div>
-          <div><span>Chain ID</span><strong id="chain">—</strong></div>
-          <div><span>Total manifest</span><strong id="count">—</strong></div>
+    <main>
+      <div class="topbar">
+        <div>
+          <a href="#network" id="connection">Menghubungkan ke Besu…</a>
+          <h1 id="title">Pelacakan limbah B3</h1>
+        </div>
+        <div class="buttons">
+          <button id="open-demo">▷ Mode demo</button
+          ><button id="new" class="primary">＋ Manifest baru</button>
         </div>
       </div>
-      <div class="hero-network">
-        <div class="network-heading"><span>Set validator</span><strong id="validators">—</strong></div>
-        <div class="network-diagram" aria-hidden="true">
-          <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
-          <div class="network-center">QBFT</div>
-          <div class="network-nodes">
-            <i class="node n1"></i><i class="node n2"></i><i class="node n3"></i><i class="node n4"></i>
-            <i class="node n5"></i><i class="node n6"></i><i class="node n7"></i>
-          </div>
-        </div>
-        <button class="network-link" id="open-network" type="button" disabled>Lihat alamat validator</button>
+      <div class="toolbar" id="tools">
+        <strong id="context">Pilih manifest</strong>
+        <form id="lookup">
+          <label for="lookup-id">ID</label
+          ><input id="lookup-id" inputmode="numeric" pattern="[1-9][0-9]*" required /><button
+            class="button"
+            type="submit"
+          >
+            Buka</button
+          ><button class="button" id="open-recent" type="button" disabled>Terbaru</button>
+        </form>
       </div>
-    </section>
-    <section class="guide" id="guide" aria-label="Panduan demo aktif" hidden>
-      <div><span class="label" id="guide-scenario"></span><h2 id="guide-title"></h2><p id="guide-detail"></p></div>
-      <div class="guide-actions"><output id="guide-progress"></output><button class="button" id="guide-next" type="button"></button><button class="icon-button" id="end-demo" type="button" aria-label="Akhiri panduan demo">×</button></div>
-    </section>
-    <p id="feedback" role="status" hidden></p>
-    <div class="workspace">
-      <div class="column">
-        <section class="card manifest-card" id="manifest-section" aria-labelledby="manifest-title">
-          <div class="card-title"><h2 id="manifest-title">Manifest</h2>
-            <form id="lookup"><label for="lookup-id">ID</label><input id="lookup-id" inputmode="numeric" pattern="[1-9][0-9]*" required><button class="button" type="submit">Buka</button><button class="button" id="open-recent" type="button" disabled>Terbaru</button></form>
+      <p id="feedback" role="status" hidden></p>
+      <div data-page="manifest-section">
+        <section class="guide" id="guide" aria-label="Panduan demo aktif" hidden>
+          <div>
+            <span class="label" id="guide-scenario"></span>
+            <h2 id="guide-title"></h2>
+            <p id="guide-detail"></p>
           </div>
-          <div id="manifest-empty" class="empty">Buat manifest baru atau buka manifest yang sudah tercatat.</div>
-          <div id="manifest" hidden>
-            <div class="manifest-heading"><div><span class="label" id="waste"></span><h3 id="manifest-id"></h3></div><span id="status" class="pill"></span></div>
-            <ol id="timeline" class="timeline" aria-label="Tahap manifest"></ol>
-            <div class="weight-heading"><h4>Perbandingan berat</h4><span class="muted" id="tolerance"></span></div>
-            <dl class="weights">
-              <div><dt>Dideklarasikan</dt><dd id="declared"></dd><progress id="declared-bar" aria-label="Berat deklarasi"></progress></div>
-              <div><dt>Diambil</dt><dd id="pickup"></dd><progress id="pickup-bar" aria-label="Berat pengambilan"></progress></div>
-              <div><dt>Diterima</dt><dd id="received"></dd><progress id="received-bar" aria-label="Berat penerimaan"></progress></div>
-            </dl>
-            <div id="anomaly" class="notice" hidden></div>
-            <div id="policy" class="policy" hidden>
-              <button class="button" id="check-treatment" type="button">Uji aturan pengolahan</button>
-              <p id="policy-result" role="status" hidden></p>
+          <div class="guide-actions">
+            <output id="guide-progress"></output><button class="button" id="guide-next" type="button"></button
+            ><button class="icon-button" id="end-demo" type="button" aria-label="Akhiri panduan demo">
+              ×
+            </button>
+          </div>
+        </section>
+
+        <div class="workspace">
+          <div>
+            <section class="card manifest-card" id="manifest-section" aria-labelledby="manifest-title">
+              <h2 hidden id="manifest-title">Manifest</h2>
+              <div id="manifest-empty" class="empty">
+                Buat manifest baru atau buka manifest yang sudah tercatat.
+              </div>
+              <div id="manifest" hidden>
+                <div class="manifest-heading">
+                  <div>
+                    <span class="label" id="waste"></span>
+                    <h3 id="manifest-id"></h3>
+                  </div>
+                  <span id="status" class="pill"></span>
+                </div>
+                <img class="route" src="/route.svg" alt="" />
+                <ol id="timeline" class="timeline" aria-label="Tahap manifest"></ol>
+                <div class="weight-heading">
+                  <h4>Perbandingan berat</h4>
+                  <span class="muted" id="tolerance"></span>
+                </div>
+                <dl class="weights">
+                  <div>
+                    <dt>Dideklarasikan</dt>
+                    <dd id="declared"></dd>
+                    <progress id="declared-bar" aria-label="Berat deklarasi"></progress>
+                  </div>
+                  <div>
+                    <dt>Diambil</dt>
+                    <dd id="pickup"></dd>
+                    <progress id="pickup-bar" aria-label="Berat pengambilan"></progress>
+                  </div>
+                  <div>
+                    <dt>Diterima</dt>
+                    <dd id="received"></dd>
+                    <progress id="received-bar" aria-label="Berat penerimaan"></progress>
+                  </div>
+                </dl>
+                <div id="anomaly" class="notice" hidden></div>
+                <div id="policy" class="policy" hidden>
+                  <button class="button" id="check-treatment" type="button">Uji aturan pengolahan</button>
+                  <p id="policy-result" role="status" hidden></p>
+                </div>
+              </div>
+            </section>
+            <div class="links">
+              <a href="#audit-section">Telusuri jejak audit ↗</a
+              ><a href="#verify-section">Periksa dokumen ↗</a>
             </div>
           </div>
-        </section>
+          <section class="card actions" id="actions" aria-labelledby="action-title">
+            <div class="card-title"><h2 id="action-title">Langkah berikutnya</h2></div>
+            <p id="signer"></p>
+            <div class="account">
+              <div>
+                <label for="role">Peran aktif</label
+                ><select id="role">
+                  <option value="generator">Pabrik penghasil</option>
+                  <option value="transporter">Pengangkut</option>
+                  <option value="processor">Pengolah</option>
+                  <option value="oracle">Oracle timbangan</option>
+                  <option value="auditor">Auditor</option>
+                  <option value="regulator">Regulator</option>
+                </select>
+              </div>
+              <span id="address"></span>
+            </div>
+            <div id="action-help" class="empty" hidden></div>
+            <form id="action-form">
+              <p id="action-hint"></p>
+              <label for="action">Tindakan</label
+              ><select id="action"></select>
+              <div id="fields" class="fields"></div>
+              <button class="button button-primary" id="submit-action" type="submit">Kirim transaksi</button>
+            </form>
+            <details id="actors" hidden>
+              <summary>Pihak dalam manifest</summary>
+              <dl id="parties"></dl>
+            </details>
+            <div id="receipt" class="receipt" aria-live="polite" hidden>
+              <strong>Transaksi terkonfirmasi</strong>
+              <p id="receipt-summary"></p>
+              <code id="receipt-hash"></code>
+              <button class="button" id="copy-receipt" type="button">Salin hash</button>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div data-page="audit-section" hidden>
         <section class="card" id="audit-section" aria-labelledby="audit-title">
-          <div class="card-title"><h2 id="audit-title">Jejak audit</h2><button class="button" id="refresh-audit" type="button" disabled>Muat ulang</button></div>
-          <div class="audit-toolbar"><label for="audit-filter">Tampilkan</label><select id="audit-filter">
-          <option value="all">Semua event</option><option value="milestones">Perubahan status</option><option value="flags">Anomali & resolusi</option>
-          </select><span id="audit-count"></span></div>
-          <ol id="audit" class="events"><li class="empty">Buka manifest untuk melihat event.</li></ol>
+          <div class="card-title">
+            <h2 id="audit-title">Jejak audit</h2>
+            <button class="button" id="refresh-audit" type="button" disabled>Muat ulang</button>
+          </div>
+          <div class="audit-toolbar">
+            <label for="audit-filter">Tampilkan</label
+            ><select id="audit-filter">
+              <option value="all">Semua event</option>
+              <option value="milestones">Perubahan status</option>
+              <option value="flags">Anomali & resolusi</option></select
+            ><span id="audit-count"></span>
+          </div>
+          <ol id="audit" class="events">
+            <li class="empty">Buka manifest untuk melihat event.</li>
+          </ol>
         </section>
       </div>
-      <div class="column">
-        <section class="card actions" id="actions" aria-labelledby="action-title">
-          <div class="card-title"><h2 id="action-title">Aksi transaksi</h2></div>
-          <div class="account">
-            <div><label for="role">Akun aktif</label><select id="role">
-              <option value="generator">Pabrik penghasil</option>
-              <option value="transporter">Pengangkut</option>
-              <option value="processor">Pengolah</option>
-              <option value="oracle">Oracle timbangan</option>
-              <option value="auditor">Auditor</option>
-              <option value="regulator">Regulator</option>
-            </select></div><span id="address"></span>
-          </div>
-          <div id="action-help" class="empty" hidden></div>
-          <form id="action-form">
-            <label for="action">Tindakan</label><select id="action"></select>
-            <div id="fields" class="fields"></div>
-            <button class="button button-primary" id="submit-action" type="submit">Kirim transaksi</button>
-          </form>
-          <div id="receipt" class="receipt" aria-live="polite" hidden>
-            <strong>Transaksi terkonfirmasi</strong><p id="receipt-summary"></p><code id="receipt-hash"></code>
-            <button class="button" id="copy-receipt" type="button">Salin hash</button>
-          </div>
-        </section>
+      <div data-page="verify-section" hidden>
         <section class="card" id="verify-section" aria-labelledby="verify-title">
           <div class="card-title"><h2 id="verify-title">Verifikasi dokumen</h2></div>
+          <p>Bandingkan isi file dengan hash Keccak-256 yang dicatat saat manifest dibuat. Maksimal 1 MiB.</p>
           <form id="verify">
             <label for="verify-file">File manifest</label>
-            <input id="verify-file" type="file" required>
+            <input id="verify-file" type="file" required />
             <button class="button" id="verify-submit" type="submit" disabled>Bandingkan hash</button>
           </form>
           <div class="verify-demo" id="verify-demo" hidden>
@@ -121,25 +204,85 @@
           <div id="verification" class="receipt" aria-live="polite" hidden></div>
         </section>
       </div>
-    </div>
-  </main>
-  <dialog id="demo-dialog" aria-labelledby="demo-title">
-    <form method="dialog"><button class="icon-button close" aria-label="Tutup mode demo">×</button></form>
-    <h2 id="demo-title">Jalankan skenario demo</h2>
-    <p>Setiap transaksi tetap perlu kamu konfirmasi. Panduan mengarahkan akun, berat, dan berkas untuk tiap tahap.</p>
-    <button type="button" class="scenario" id="demo-normal"><strong>Alur normal</strong><span>10.000 → 9.800 kg · Selisih 2%</span></button>
-    <button type="button" class="scenario" id="demo-anomaly"><strong>Anomali berat</strong><span>10.000 → 1.000 kg · Selisih 90%</span></button>
-  </dialog>
-  <dialog id="recent-dialog" aria-labelledby="recent-title">
-    <form method="dialog"><button class="icon-button close" aria-label="Tutup daftar manifest">×</button></form>
-    <h2 id="recent-title">Manifest terbaru</h2>
-    <div id="recent-list"></div>
-  </dialog>
-  <dialog id="network-dialog" aria-labelledby="network-title">
-    <form method="dialog"><button class="icon-button close" aria-label="Tutup set validator">×</button></form>
-    <h2 id="network-title">Set validator QBFT</h2>
-    <p id="network-detail"></p>
-    <ol id="validator-list"></ol>
-  </dialog>
-</body>
+      <div data-page="network" hidden>
+        <section class="card">
+          <div class="card-title">
+            <h2>Besu lokal · QBFT</h2>
+            <button id="open-network">Lihat alamat validator</button>
+          </div>
+          <div class="metrics" aria-label="Status jaringan">
+            <div><span>Blok terbaru</span><strong id="height">—</strong></div>
+            <div><span>Chain ID</span><strong id="chain">—</strong></div>
+            <div><span>Total manifest</span><strong id="count">—</strong></div>
+
+            <div><span>Validator terdaftar</span><strong id="validators">—</strong></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-title">
+            <h2>Kontrak di Remix IDE</h2>
+            <a href="https://remix.ethereum.org" target="_blank" rel="noopener noreferrer">Buka Remix ↗</a>
+          </div>
+          <p id="rpc"></p>
+          <div id="contracts"></div>
+          <ol class="instructions">
+            <li>Hubungkan MetaMask ke Besu lokal. Unduh ABI kontrak dan salin alamatnya.</li>
+            <li>
+              Di Remix, unggah lalu buka file .abi. Di Deploy &amp; Run pilih koneksi dompet browser
+              (MetaMask) dan periksa Chain ID.
+            </li>
+            <li>Pilih At Address atau Add Contract, lalu tempel alamat kontrak. Tidak perlu deploy ulang.</li>
+            <li>Di ChainWasteRegistry, jalankan getManifest dengan ID yang sama seperti di dashboard.</li>
+          </ol>
+        </section>
+      </div>
+    </main>
+    <dialog id="wallet-dialog" aria-labelledby="wallet-title">
+      <form method="dialog"><button class="close" aria-label="Tutup">×</button></form>
+      <h2 id="wallet-title">Penanda tangan transaksi</h2>
+      <p>
+        MetaMask meminta persetujuan di ekstensi. Gunakan akun khusus uji. Akun demo ditandatangani server
+        lokal.
+      </p>
+      <p id="wallet-info" role="status"></p>
+      <button id="connect" class="primary">Hubungkan MetaMask</button>
+      <button id="local">Pakai akun demo</button>
+      <details>
+        <summary>Belum punya peran?</summary>
+        <p>
+          Salin alamat publik MetaMask. Tutup panduan demo jika aktif. Pakai akun demo, pilih Regulator di
+          menu Manifest dan daftarkan alamat tersebut sebagai Pabrik penghasil. Hubungkan kembali MetaMask.
+        </p>
+      </details>
+    </dialog>
+    <dialog id="demo-dialog" aria-labelledby="demo-title">
+      <form method="dialog"><button class="icon-button close" aria-label="Tutup mode demo">×</button></form>
+      <h2 id="demo-title">Jalankan skenario demo</h2>
+      <p>
+        Setiap transaksi tetap perlu kamu konfirmasi. Panduan mengarahkan akun, berat, dan berkas untuk tiap
+        tahap.
+      </p>
+      <button type="button" class="scenario" id="demo-normal">
+        <strong>Alur normal</strong><span>10.000 → 9.800 kg · Selisih 2%</span>
+      </button>
+      <button type="button" class="scenario" id="demo-anomaly">
+        <strong>Anomali berat</strong><span>10.000 → 1.000 kg · Selisih 90%</span>
+      </button>
+    </dialog>
+    <dialog id="recent-dialog" aria-labelledby="recent-title">
+      <form method="dialog">
+        <button class="icon-button close" aria-label="Tutup daftar manifest">×</button>
+      </form>
+      <h2 id="recent-title">Manifest terbaru</h2>
+      <div id="recent-list"></div>
+    </dialog>
+    <dialog id="network-dialog" aria-labelledby="network-title">
+      <form method="dialog">
+        <button class="icon-button close" aria-label="Tutup set validator">×</button>
+      </form>
+      <h2 id="network-title">Set validator QBFT</h2>
+      <p id="network-detail"></p>
+      <ol id="validator-list"></ol>
+    </dialog>
+  </body>
 </html>

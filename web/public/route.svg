@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 190">
+<defs>
+ <pattern id="rows" width="12" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(54)"><path stroke="#708962" stroke-width="3" d="M0 0V10"/></pattern>
+ <pattern id="windows" width="14" height="14" patternUnits="userSpaceOnUse"><path fill="#477367" d="M0 0h10v14H0z"/></pattern>
+ <g id="tree"><path fill="#205349" d="M0 0Q-16 -1 -11 -20L0 -60 12 -19Q16 0 0 0"/><path stroke="#678f72" d="M0 2V-41m0 22 6-9m-6 17-7-9"/></g>
+ <g id="woods"><use href="#tree"/><use href="#tree" transform="translate(16) scale(.76)"/><use href="#tree" transform="translate(-19) scale(.55)"/></g>
+ <g id="tank"><rect width="38" height="55" fill="#efe2b6"/><path fill="#c1c196" d="M23 0h15v55H23z"/><ellipse cx="19" rx="19" ry="5" fill="#709784"/><path stroke="#4c7360" d="M0 12h38M0 16h38M29 0v55"/></g>
+ <g id="wheel"><circle r="9" fill="#213d37"/><circle r="4.5" fill="#eee2c9"/><circle r="2" fill="#688576"/></g>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="#e9edd7" d="M0 0h900v190H0z"/>
+<circle cx="596" cy="50" r="30" fill="#f5b45c"/>
+<path fill="#fff9e7" d="M33 40q19-9 38-8 34-27 62 0l75 8M558 56l59-4q39-19 59-3l51 7M296 23q27-12 54-4l47 4"/>
+<path fill="none" stroke="#416354" stroke-width="2" d="M230 33q6-2 10 3 4-6 10-5m8-11q5 0 7 4 5-5 10-4M506 46q5-1 8 4 3-5 9-5"/>
+<path fill="#afc8af" d="M0 66Q100 38 228 85L364 46l58 19 39-9 115 43L749 41l63 16 88-32v140H0"/>
+<path fill="#78a58b" d="M0 53Q130 120 278 90T540 106Q739 84 900 46V159H0"/>
+<path fill="#cccf84" d="M0 88Q177 75 340 111T660 92T900 115V190H0"/>
+<path fill="url(#rows)" d="M169 88Q290 96 370 119L240 144H174M594 107Q672 86 749 85L692 134"/>
+<path fill="#80a567" d="M0 110Q154 151 334 120T650 131L900 95V190H0"/>
+<use href="#woods" x="29" y="145"/><use href="#woods" x="227" y="145"/>
+<use href="#woods" transform="translate(333 135) scale(.54)"/><use href="#woods" x="640" y="143"/>
+<!-- Pabrik -->
+<path fill="#ba653f" d="M70 131l4-78h10l5 78m10 0 4-65h9l5 65"/>
+<path stroke="#f5dfba" stroke-width="6" d="M74 64h11m17 14h11"/>
+<path fill="#f2deb0" d="M54 145v-30l34-17v17l34-17v17l34-17v47"/>
+<path fill="#427160" d="M156 98h42v47h-42z"/>
+<path fill="url(#windows)" d="M63 122h80v11H63z"/>
+<path stroke="#244a40" stroke-width="3" fill="none" d="M50 116l38-18v17l34-17v17l34-17h44M164 110h26m-26 5h26"/>
+<!-- Fasilitas -->
+<use href="#tank" x="767" y="89"/><use href="#tank" x="811" y="89"/>
+<path fill="#eddcad" d="M680 145v-31l36-20 37 20v31"/>
+<path fill="#54826a" d="M753 113h43v32h-43"/>
+<path fill="#304f47" d="M674 115l42-25h42l43 25h-49l-36-20-36 20M704 145v-24h26v24"/>
+<path stroke="#84a7a1" stroke-width="4" d="M732 96h27m-19 5h27m-19 5h27"/>
+<use href="#woods" x="880" y="145"/>
+<!-- Jalan dan truk -->
+<path fill="#58675a" d="M0 144h900v19H0z"/>
+<path stroke="#faf2ce" stroke-width="2" stroke-dasharray="25 18" d="M0 155h900"/>
+<ellipse cx="448" cy="151" rx="77" ry="3" fill="#35463c"/>
+<path fill="#203f37" d="M385 134h119v10H385z"/>
+<rect fill="#fff2cb" x="383" y="92" width="86" height="44" rx="3"/>
+<path stroke="#c1bb99" stroke-width="2" d="M389 96v35m6-35v35m64-35v35m5-35v35"/>
+<path fill="#e36632" d="M472 143v-39h26l14 20v19M413 113l13-13 13 13-13 13z"/>
+<path fill="#24473e" d="M480 108h16l9 13h-25M424 106h4l-1 10h-2zm1 12h3v3h-3"/>
+<path stroke="#ffe8b6" stroke-width="3" d="M480 126h6m20 7h6"/>
+<use href="#wheel" x="400" y="143"/><use href="#wheel" x="421" y="143"/><use href="#wheel" x="493" y="143"/>
+<path fill="#426e52" d="M0 168Q156 151 316 190H0M540 190Q748 155 900 174v16"/>
+<path fill="#244f41" d="M0 190v-30q18-28 44 8 24-14 43 8 36-8 64 14M780 190q16-20 42-15 36-23 78-18v33"/>
+<path filter="url(#grain)" opacity=".12" d="M0 0h900v190H0z"/>
+</svg>

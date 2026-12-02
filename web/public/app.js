@@ -1,3 +1,4 @@
+import { walletController } from "./wallet.js";
 const $ = (id) => document.getElementById(id);
 const number = new Intl.NumberFormat("id-ID");
 const format = (value) => number.format(BigInt(value));
@@ -27,6 +28,7 @@ let refreshing = false;
 let guide;
 let auditRows = [];
 let receiptManifestId;
+const wallet = walletController(api, walletChanged);
 const sampleDocument = "ChainWaste - dokumen demonstrasi manifest B3";
 
 async function api(path, data) {
@@ -40,6 +42,7 @@ async function api(path, data) {
 
 function feedback(message, bad = false) {
   $("feedback").hidden = !message;
+  if (bad && message) $("feedback").scrollIntoView({ block: "nearest" });
   $("feedback").textContent = message;
   $("feedback").classList.toggle("bad", bad);
 }
@@ -48,7 +51,7 @@ function renderNetwork(state) {
   const health = state?.health ?? "offline";
   const connection = $("connection");
   connection.textContent = {
-    online: "RPC Besu terhubung",
+    online: `Besu lokal  ·  Blok ${state?.height ? format(state.height) : "—"}  ↗`,
     partial: "RPC terhubung · data belum lengkap",
     offline: "RPC Besu tidak terhubung",
   }[health];
@@ -59,7 +62,7 @@ function renderNetwork(state) {
   $("count").textContent = state?.count != null ? format(state.count) : "—";
   $("open-network").disabled = !state?.validators;
   $("open-recent").disabled = state?.count == null || state.count === "0";
-  document.querySelector(".network-diagram").classList.toggle("unavailable", !state?.validators);
+
   $("network-detail").textContent = "Alamat berikut adalah anggota set validator di blockchain. Status proses tiap node dapat dilihat di Docker.";
   $("validator-list").replaceChildren(...(state?.validators ?? []).map((address) => element("li", address)));
   $("submit-action").disabled = busy || health !== "online";
@@ -97,6 +100,11 @@ function wasteLabel(code) {
 }
 
 function renderManifest(item) {
+  $("actors").hidden = false;
+  $("actors").open = item.status === "Treated";
+  $("parties").replaceChildren(...["generator", "transporter", "processor"].flatMap(key => [
+    element("dt", roles[key]), element("dd", item[key]),
+  ]));
   $("manifest-empty").hidden = true;
   $("manifest").hidden = false;
   $("manifest-id").textContent = `Manifest #${item.id}`;
@@ -167,8 +175,16 @@ async function selectManifest(id, preserveIndependentForm = false) {
   try {
     const item = await api(`/api/manifests/${encodeURIComponent(id)}`);
     if (request !== selection) return;
-    if (item.id !== current?.id) $("audit-filter").value = "all";
+    if (item.id !== current?.id) {
+      $("audit-filter").value = "all";
+      $("verify-file").value = "";
+    }
     current = item;
+    $("context").textContent = `#${item.id}   /   ${wasteLabel(item.wasteCode)}   ·   ${stages[item.status]}`;
+    if (!wallet.state && !guide && (!preserveIndependentForm || !editing)) {
+      $("role").value = suggestedRole();
+      renderRole();
+    }
     if (receiptManifestId !== item.id) $("receipt").hidden = true;
     $("lookup-id").value = item.id;
     $("verification").hidden = true;
@@ -207,15 +223,30 @@ function available(role) {
 
 function renderRole() {
   const role = $("role").value;
-  const address = network?.actors[role];
+  const active = wallet.state;
+  const address = active ? active.address : network?.actors[role];
+  $("signer").textContent = active ? "Penanda tangan · MetaMask" : "Akun demo · ditandatangani server lokal";
   $("address").textContent = address ? `${address.slice(0, 8)}…${address.slice(-4)}` : "";
   $("address").title = address ?? "";
-  const availableActions = network ? available(role) : [];
+  const assigned = ["transporter", "processor"].includes(role) && current?.[role];
+  const reason = guide && ![role, "verify"].includes(nextStep()[2])
+    ? "Ikuti langkah di panel panduan atau tutup panduan dengan × untuk memilih tindakan lain."
+    : active && !active.roles.includes(role)
+    ? active.message || "Wallet belum memiliki peran ini. Ganti akun MetaMask atau pilih akun demo melalui tombol wallet."
+    : assigned && address?.toLowerCase() !== assigned.toLowerCase()
+      ? "Manifest ditugaskan ke alamat lain: " + assigned : "";
+  const availableActions = network && !reason ? available(role) : [];
+  $("action-title").textContent = availableActions.length ? actions[availableActions[0]][0] : "Tindakan akun";
+  $("action-hint").textContent = availableActions[0] === "create"
+    ? "Transaksi ini membuat ID baru. Manifest yang sedang dibuka tetap tersimpan."
+    : availableActions[0] === "register" ? "Peran diberikan kepada alamat publik yang kamu masukkan."
+    : current ? "Untuk manifest #" + current.id : "";
   $("action-form").hidden = !availableActions.length;
   $("action-help").hidden = !!availableActions.length;
-  $("action-help").textContent = current?.flagged
+  $("action-help").textContent = reason || (current?.flagged
     ? "Pilih Auditor untuk menutup flag."
-    : "Belum ada tindakan untuk akun ini pada tahap sekarang.";
+    : current?.status === "Treated" ? "Manifest selesai. Buka jejak audit atau verifikasi dokumennya."
+    : `Lanjutkan dengan ${roles[suggestedRole()]}.`);
   $("action").replaceChildren(...availableActions.map((action) => {
     const option = element("option", actions[action][0]);
     option.value = action;
@@ -257,6 +288,7 @@ function renderFields() {
     if (type === "number") { control.min = 1; control.max = 100000; control.step = 1; }
     return [label, control];
   }));
+  $("submit-action").textContent = wallet.state ? "Konfirmasi di MetaMask" : "Kirim transaksi demo";
   const file = $("field-file");
   if (file && guide && ((!guide.id && action === "create") || guide.id === current?.id)) {
     const sample = element("button", "Pakai berkas demo", "sample-file");
@@ -294,7 +326,7 @@ function nextStep() {
 
 function renderGuide() {
   $("guide").hidden = !guide;
-  $("verify-demo").hidden = !guide?.sample || guide.id !== current?.id || current?.status !== "Treated";
+  $("verify-demo").hidden = current?.docHash !== network?.sampleHash || !current;
   if (!guide) return;
   const [title, detail, target] = nextStep();
   $("guide-scenario").textContent = guide.mode === "anomaly" ? "Demo anomali berat" : "Demo alur normal";
@@ -314,6 +346,8 @@ function renderGuide() {
 }
 
 function openActions(role) {
+  if (location.hash !== "#manifest-section") history.pushState(null, "", "#manifest-section");
+  showPage();
   $("role").value = role;
   renderRole();
   $("actions").scrollIntoView({ block: "nearest" });
@@ -383,19 +417,14 @@ $("copy-receipt").addEventListener("click", async () => {
     feedback("Pilih dan salin hash dari receipt.", true);
   }
 });
-document.querySelector("nav").addEventListener("click", (event) => {
-  const link = event.target.closest("a");
-  if (!link) return;
-  document.querySelector("nav [aria-current]")?.removeAttribute("aria-current");
-  link.setAttribute("aria-current", "location");
-});
 $("demo-normal").addEventListener("click", () => startDemo("normal"));
 $("demo-anomaly").addEventListener("click", () => startDemo("anomaly"));
 $("end-demo").addEventListener("click", () => { guide = undefined; renderGuide(); renderRole(); });
 $("guide-next").addEventListener("click", () => {
   const target = nextStep()[2];
   if (target === "verify") {
-    $("verify-section").scrollIntoView({ block: "nearest" });
+    location.hash = "verify-section";
+    showPage();
     $("verify-file").focus({ preventScroll: true });
   } else if (target === "manifest") {
     selectManifest(guide.id);
@@ -427,6 +456,7 @@ $("refresh-audit").addEventListener("click", () => {
 $("action-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (busy || network?.health !== "online") return;
+  const signer = wallet.state;
   const activeGuide = guide;
   const action = $("action").value;
   const role = $("role").value;
@@ -434,15 +464,16 @@ $("action-form").addEventListener("submit", async (event) => {
   const manifestId = current?.id;
   busy = true;
   $("submit-action").disabled = true;
-  for (const control of ["role", "open-demo", "guide-next", "end-demo"]) $(control).disabled = true;
+  for (const control of ["role", "open-demo", "guide-next", "end-demo", "wallet-open", "new"]) $(control).disabled = true;
   $("receipt").hidden = true;
   feedback("Mengirim transaksi dan menunggu konfirmasi blok…");
   try {
     const payload = Object.fromEntries(data);
     if (data.has("file")) payload.file = await base64(data.get("file"));
-    const original = activeGuide && !activeGuide.id && action === "create"
-      && await data.get("file").text() === sampleDocument;
-    const receipt = await api(`/api/actions/${action}`, { ...payload, role, id: manifestId });
+    const input = { ...payload, role, id: manifestId };
+    const receipt = signer
+      ? await wallet.send(signer, action, input, feedback)
+      : await api(`/api/actions/${action}`, input);
     receiptManifestId = receipt.id;
     $("receipt-summary").textContent = `${receipt.id ? `Manifest #${receipt.id} · ` : ""}Blok ${format(receipt.block)} · ${format(receipt.gasUsed)} gas`;
     $("receipt-hash").textContent = receipt.hash;
@@ -451,29 +482,41 @@ $("action-form").addEventListener("submit", async (event) => {
     feedback(receipt.events.map(({ name }) => events[name] ?? name).join(" · ") || "Transaksi tercatat.");
     if (activeGuide && activeGuide === guide && !activeGuide.id && action === "create") {
       activeGuide.id = receipt.id;
-      activeGuide.sample = original;
+
     }
     if (receipt.id) {
       $("audit-filter").value = "all";
       await selectManifest(receipt.id);
+      if (guide?.id === receipt.id && current?.id === receipt.id) {
+        $("role").value = suggestedRole();
+        renderRole();
+      }
     }
     await refreshNetwork();
+    if (guide && !wallet.state) $("guide").scrollIntoView({ block: "nearest" });
   } catch (error) {
-    feedback(error.message, true);
+    feedback(error.code === 4001 ? "Transaksi dibatalkan di MetaMask." : error.message, true);
   } finally {
     busy = false;
-    for (const control of ["role", "open-demo", "guide-next", "end-demo"]) $(control).disabled = false;
+    for (const control of ["role", "open-demo", "guide-next", "end-demo", "wallet-open", "new"]) $(control).disabled = false;
     $("submit-action").disabled = network?.health !== "online" || $("connection").classList.contains("bad");
   }
 });
+let verificationRequest = 0;
+$("verify-file").onchange = () => {
+  verificationRequest++;
+  $("verification").hidden = true;
+  $("verify-submit").disabled = !current;
+};
 async function verifyFile(file) {
+  const request = ++verificationRequest;
   if (!current || !file) return;
   const id = current.id;
   $("verify-submit").disabled = true;
   $("verification").hidden = true;
   try {
     const result = await api("/api/verify", { id, file: await base64(file) });
-    if (current.id !== id) return;
+    if (current.id !== id || request !== verificationRequest) return;
     $("verification").textContent = `${result.matches ? "Hash cocok" : "Hash berbeda"}\nOn-chain: ${result.expected}\nFile: ${result.actual}`;
     $("verification").classList.toggle("bad", !result.matches);
     $("verification").hidden = false;
@@ -490,6 +533,76 @@ $("verify").addEventListener("submit", (event) => {
 $("verify-original").addEventListener("click", () => verifyFile(new Blob([sampleDocument])));
 $("verify-changed").addEventListener("click", () => verifyFile(new Blob([`${sampleDocument} (diubah)`])));
 
-renderRole();
+let editing = false;
+$("actions").addEventListener("input", () => { editing = true; });
+function suggestedRole() {
+  if (!current) return "generator";
+  return ["auditor", "oracle", "transporter", "processor"].find(role => available(role).length) ?? "processor";
+}
+function showPage() {
+  const titles = { "manifest-section": "Pelacakan limbah B3", "audit-section": "Riwayat transaksi",
+    "verify-section": "Pemeriksaan dokumen", network: "Jaringan & kontrak" };
+  const key = location.hash.slice(1);
+  const page = Object.hasOwn(titles, key) ? key : "manifest-section";
+  document.querySelectorAll("[data-page]").forEach(node => { node.hidden = node.dataset.page !== page; });
+  document.querySelectorAll("nav a").forEach(link => {
+    if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  $("title").textContent = titles[page];
+  $("tools").hidden = page === "network";
+  if (page === "network") loadContracts();
+  window.scrollTo(0, 0);
+}
+async function loadContracts() {
+  try {
+    const config = await api("/api/deployment");
+    $("rpc").textContent = `RPC ${config.rpcUrl} · Chain ID ${config.chainId}`;
+    $("contracts").replaceChildren(...Object.entries(config.contracts).map(([name, address]) => {
+      const row = element("div", undefined, "contract");
+      const copy = element("button", "Salin alamat");
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(address); copy.textContent = "Disalin"; }
+        catch { feedback("Pilih dan salin alamat secara manual.", true); }
+      };
+      const link = element("a", "Unduh ABI ↓");
+      link.href = "/api/abi/" + encodeURIComponent(name);
+      row.append(element("strong", name), element("code", address), copy, link);
+      return row;
+    }));
+  } catch (error) { feedback(error.message, true); }
+}
+function walletChanged() {
+  const w = wallet.state;
+  $("wallet-open").textContent = !w ? "Hubungkan MetaMask" : w.address
+    ? `MetaMask · ${w.address.slice(0,6)}…${w.address.slice(-4)}` : "MetaMask terkunci";
+  $("wallet-info").textContent = !w ? "Akun demo aktif." : w.message ||
+    w.address + " · " + (w.roles.map(role => roles[role]).join(", ") || "Belum punya peran");
+  $("connect").textContent = w?.address ? "Cek ulang peran" : "Hubungkan MetaMask";
+  if (guide && Object.hasOwn(roles, nextStep()[2])) $("role").value = nextStep()[2];
+  else if (w?.roles.length && !w.roles.includes($("role").value)) $("role").value = w.roles[0];
+  renderRole();
+}
+$("wallet-open").onclick = () => $("wallet-dialog").showModal();
+$("connect").onclick = async () => {
+  $("connect").disabled = $("local").disabled = true;
+  try { await wallet.connect(); }
+  finally { $("connect").disabled = $("local").disabled = false; }
+};
+$("local").onclick = () => { wallet.local(); $("wallet-dialog").close(); };
+$("new").onclick = () => {
+  editing = true;
+  guide = undefined;
+  renderGuide();
+  openActions("generator");
+};
+document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener("click", event => {
+  event.preventDefault();
+  if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+  showPage();
+}));
+window.addEventListener("hashchange", showPage);
+showPage();
+walletChanged();
 refreshNetwork();
 setInterval(refreshNetwork, 3_000);
