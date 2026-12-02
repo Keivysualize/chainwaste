@@ -9,6 +9,8 @@ const port = 4173;
 const origin = `http://${host}:${port}`;
 const assets = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/route.svg", ["route.svg", "image/svg+xml"]],
+  ["/wallet.js", ["wallet.js", "text/javascript; charset=utf-8"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
 ].map(([route, [file, type]]) => [route, [readFileSync(new URL(`./public/${file}`, import.meta.url)), type]]));
@@ -81,7 +83,7 @@ function manifestView(id, item) {
   return { id, ...item.toObject(), status: statuses[Number(item.status)] };
 }
 
-async function write(action, input) {
+async function write(action, input, prepareOnly = false) {
   if (!Object.hasOwn(methods, action)) throw new RequestError("Aksi tidak dikenal.", 404);
   const [role, method] = methods[action];
   if (input.role !== role) throw new RequestError(`Gunakan akun ${role} untuk aksi ini.`, 403);
@@ -108,6 +110,13 @@ async function write(action, input) {
     case "resolve": args = [id(), fileHash(input.file)]; break;
     default: args = [id()];
   }
+  if (prepareOnly) {
+    const from = address(input.from);
+    const { to, data } = await registry[method].populateTransaction(...args);
+    const tx = { from, to, data, value: "0x0", gasPrice: "0x0" };
+    const gas = await provider.send("eth_estimateGas", [tx]);
+    return { ...tx, gas, chainId: "0x" + deployment.chainId.toString(16) };
+  }
   if (processing) throw new RequestError("Tunggu transaksi sebelumnya selesai.", 409);
   processing = true;
   try {
@@ -123,15 +132,19 @@ async function write(action, input) {
       if (error.code === "TIMEOUT") throw new RequestError(`Receipt belum tersedia. Cek transaksi ${tx.hash} sebelum mengulang.`, 504);
       throw error;
     }
-    const events = receipt.logs.flatMap((log) => {
-      const event = registry.interface.parseLog(log);
-      return event ? [{ name: event.name, args: event.args.toObject() }] : [];
-    });
-    return { hash: tx.hash, block: receipt.blockNumber, gasUsed: receipt.gasUsed,
-      id: events.find(({ name }) => name === "ManifestCreated")?.args.id ?? input.id, events };
+    return receiptView(receipt, action === "register" ? undefined : input.id);
   } finally {
     processing = false;
   }
+}
+
+function receiptView(receipt, fallbackId) {
+  const events = receipt.logs.flatMap((log) => {
+    const event = registry.interface.parseLog(log);
+    return event ? [{ name: event.name, args: event.args.toObject() }] : [];
+  });
+  return { hash: receipt.hash, block: receipt.blockNumber, gasUsed: receipt.gasUsed,
+    id: events.find(({ name }) => name === "ManifestCreated")?.args.id ?? fallbackId, events };
 }
 
 async function audit(id) {
@@ -210,6 +223,7 @@ const server = createServer(async (req, res) => {
         count: count.status === "fulfilled" ? count.value : null,
         chainId: deployment.chainId,
         actors,
+        sampleHash: keccak256(Buffer.from("ChainWaste - dokumen demonstrasi manifest B3")),
       });
     }
     if (req.method === "GET" && path === "/api/manifests/recent") {
@@ -220,7 +234,8 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && path === "/api/check-treatment") {
       const input = await body(req);
       const id = positive(input.id, "ID manifest");
-      await registry.connect(sign("processor")).markTreated.staticCall(id, keccak256("0x01"));
+      const { processor } = await registry.getManifest(id);
+      await registry.markTreated.staticCall(id, keccak256("0x01"), { from: processor });
       return json(res, 200, { allowed: true });
     }
     const match = /^\/api\/manifests\/([1-9][0-9]{0,77})(\/audit)?$/.exec(path);
@@ -234,6 +249,38 @@ const server = createServer(async (req, res) => {
       const item = await registry.getManifest(positive(input.id, "ID manifest"));
       const actual = fileHash(input.file);
       return json(res, 200, { matches: actual === item.docHash, actual, expected: item.docHash });
+    }
+    if (req.method === "GET" && path === "/api/deployment") {
+      const { chainId, genesisHash, rpcUrl, contracts } = deployment;
+      return json(res, 200, { chainId, genesisHash, rpcUrl, contracts });
+    }
+    const abi = /^\/api\/abi\/(ChainWasteRegistry|ValidatorGovernance)$/.exec(path);
+    if (req.method === "GET" && abi) {
+      const name = abi[1];
+      const artifact = new URL(`../artifacts/contracts/${name}.sol/${name}.json`, import.meta.url);
+      res.setHeader("Content-Disposition", `attachment; filename="${name}.abi"`);
+      return json(res, 200, JSON.parse(readFileSync(artifact)).abi);
+    }
+    if (req.method === "POST" && path === "/api/wallet/roles") {
+      const from = address((await body(req)).from);
+      const roles = Object.entries({ ...actorRoles, regulator: "REGULATOR_ROLE" });
+      const allowed = await Promise.all(roles.map(async ([role, name]) =>
+        await registry.hasRole(await registry[name](), from) ? role : null));
+      return json(res, 200, allowed.filter(Boolean));
+    }
+    const prepare = /^\/api\/wallet\/prepare\/([a-z-]+)$/.exec(path);
+    if (req.method === "POST" && prepare) return json(res, 200, await write(prepare[1], await body(req), true));
+    if (req.method === "POST" && path === "/api/wallet/receipt") {
+      const { hash, from, data } = await body(req);
+      if (!isHexString(hash, 32)) throw new RequestError("Hash transaksi tidak valid.");
+      const receipt = await provider.getTransactionReceipt(hash);
+      if (!receipt) return json(res, 200, null);
+      const tx = await provider.getTransaction(hash);
+      if (tx.from !== address(from) || tx.to !== address(await registry.getAddress()) || tx.data !== data)
+        throw new RequestError("Transaksi tidak sesuai dengan permintaan.");
+      if (receipt.status !== 1) throw new RequestError("Transaksi ditolak oleh kontrak.", 409);
+      const call = registry.interface.parseTransaction(tx);
+      return json(res, 200, receiptView(receipt, call?.args.id));
     }
     const operation = /^\/api\/actions\/([a-z-]+)$/.exec(path);
     if (req.method === "POST" && operation) return json(res, 200, await write(operation[1], await body(req)));

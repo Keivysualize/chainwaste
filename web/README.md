@@ -2,7 +2,7 @@
 
 Dashboard membaca manifest dan set validator dari jaringan Besu lokal yang sama
 dengan CLI. Mode demo membuat manifest baru dengan pembacaan berat, segel, dan
-dokumen contoh. Klik **Kirim transaksi** pada setiap langkah untuk mengirim
+dokumen contoh. Klik **Kirim transaksi demo** pada setiap langkah untuk mengirim
 transaksi on-chain. Panduan, pilihan akun, dan progres tampilan ada di browser.
 
 ## Persiapan di Windows PowerShell
@@ -24,7 +24,7 @@ jalankan `node web/server.mjs`. Jika sedang menjalankan versi lama, hentikan
 proses dengan Ctrl+C untuk memuat kode terbaru. Port 4173 melayani dashboard
 dan API. Port 8545 melayani JSON-RPC Besu.
 
-Periksa **RPC Besu terhubung**, Chain ID **31370**, dan nomor blok yang naik.
+Buka menu **Jaringan**. Periksa **Besu lokal**, Chain ID **31370**, dan nomor blok yang naik.
 Klik **Lihat alamat validator** untuk set QBFT. Untuk status proses container,
 gunakan `docker compose ... ps` seperti di atas. Panel validator menampilkan
 keanggotaan set di blockchain, sehingga keanggotaan tetap terlihat saat
@@ -44,7 +44,7 @@ satu proses validator dihentikan untuk eksperimen.
 
 Setelah memilih skenario, tombol pada panel panduan membuka akun yang
 dibutuhkan. Gunakan **Pakai berkas demo** setiap kali formulir meminta file dan
-klik **Kirim transaksi**. Tunggu receipt sebelum lanjut.
+klik **Kirim transaksi demo**. Tunggu receipt sebelum lanjut.
 
 1. **Pabrik** membuat manifest 10.000 kg dengan dokumen contoh. Catat ID baru.
 2. **Oracle** mencatat berat pengambilan 10.000 kg dan segel contoh.
@@ -62,8 +62,8 @@ klik **Kirim transaksi**. Tunggu receipt sebelum lanjut.
    audit untuk melihat anomali dan resolusi yang tetap tercatat.
 
 Skenario normal mengikuti alur yang sama dengan berat penerimaan 9.800 kg dan
-tanpa langkah resolusi. Tombol verifikasi contoh muncul ketika manifest sudah
-diolah dan dibuat dengan berkas demo bawaan. Jika memakai file sendiri,
+tanpa langkah resolusi. Tombol verifikasi contoh muncul ketika hash dokumen cocok dengan
+berkas demo bawaan, termasuk setelah membuka ulang ID. Jika memakai file sendiri,
 pilih file asli dan salinan yang sudah diubah secara manual.
 
 ## Batas pemakaian dan pemulihan
@@ -81,3 +81,15 @@ pilih file asli dan salinan yang sudah diubah secara manual.
   [Panduan CLI](../cli/README.md) menyediakan alur cadangan.
   [Arsitektur dan toolchain](../docs/stack.md) menjelaskan aliran permintaan,
   tanggung jawab komponen, dan endpoint demo.
+
+## MetaMask di komputer yang menjalankan Besu
+
+1. Buka dashboard di browser desktop dengan ekstensi MetaMask. Buat akun khusus uji dan salin alamat publiknya. Jangan memasukkan seed phrase atau private key ke dashboard.
+2. Di luar panduan demo, pilih **Manifest → Peran aktif → Regulator** dengan akun demo. Daftarkan alamat tadi sebagai **Pabrik penghasil**. Tunggu konfirmasi. Ini memberi hak di kontrak lokal.
+3. Pilih **Hubungkan MetaMask** dan konfirmasi koneksi serta pergantian jaringan di ekstensi. Jika penambahan jaringan otomatis ditolak, tambahkan manual dengan RPC `http://127.0.0.1:8545`, Chain ID `31370`, simbol `ETH`. Pastikan Docker dan Besu berjalan di komputer yang sama.
+4. Tutup dialog. Pilih **Manifest baru** atau **Mode demo**. Periksa alamat dan data. Pilih **Konfirmasi di MetaMask**. Dashboard meminta transaksi bernilai nol dengan gas price nol. Bila ekstensi menolak biaya nol, batalkan dan cek jaringan serta pengaturan biaya. Jangan mengirim dana sungguhan.
+5. Di **Jejak audit**, cocokkan pengirim dengan alamat wallet. Untuk langkah berikutnya pilih tombol wallet lalu **Pakai akun demo**, atau hubungkan wallet dengan peran berikutnya. Pengangkut dan pengolah harus sesuai penugasan manifest. Setelah pergantian akun, jaringan atau reload, hubungkan ulang. Tombol akun demo mengganti penanda tangan di aplikasi, izin situs di ekstensi tetap dikelola melalui MetaMask.
+
+## Memeriksa kontrak yang sama di Remix
+
+Di **Jaringan**, unduh ABI dan salin alamat ChainWasteRegistry. Buka [Remix IDE](https://remix.ethereum.org), unggah dan aktifkan file .abi. Di Deploy & Run pilih Browser Extension / Injected Provider dan setujui koneksi MetaMask ke chain 31370. Gunakan At Address / Add Contract dengan alamat tadi. Panggil getManifest dengan ID dari dashboard, lalu bandingkan berat, status (0–3), flagged dan docHash. Pembacaan ini tidak memerlukan peran atau transaksi. ValidatorGovernance punya alamat dan ABI sendiri. Pastikan memakai deployment yang sama. Jangan unggah folder network/generated.
