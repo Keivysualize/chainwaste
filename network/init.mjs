@@ -69,6 +69,10 @@ try {
         ...(isRpc ? [
           "--rpc-http-enabled=true", "--rpc-http-host=0.0.0.0",
           "--host-allowlist=localhost,127.0.0.1", "--rpc-http-api=ETH,NET,WEB3,QBFT",
+          // MetaMask Chrome (ID standar) perlu origin ini, kalau tidak RPC
+          // menolak dengan 403 CORS Rejected - Invalid origin. Hanya untuk
+          // demo lokal; jangan tambah origin lain tanpa alasan.
+          "--rpc-http-cors-origins=chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn",
         ] : []),
       ],
       volumes: [
